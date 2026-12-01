@@ -1,65 +1,85 @@
 
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-// SUPABASE CONNECTION
+// ===============================
+// SUPABASE CONFIGURATION
+// ===============================
+
 const SUPABASE_URL = "https://etueuknydfxdlhkzjgfa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_dUEQlftrocWU4tXvhxTOfg_x_oBqWZC";
 
-// YOUR USER ID
 const OWNER_ID = "34073466-7774-4a3f-9b98-4f7cac8c063e";
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// ===============================
 // ELEMENTS
-const sections = [
-    "letters-section",
-    "write-section",
-    "single-letter",
-    "album-section",
-    "single-photo"
-];
+// ===============================
 
-const openLettersBtn = document.getElementById("open-letters");
-const openAlbumBtn = document.getElementById("open-album");
-const writeLetterBtn = document.getElementById("write-letter");
+const openLettersButton = document.getElementById("open-letters");
+const openAlbumButton = document.getElementById("open-album");
+const writeLetterButton = document.getElementById("write-letter");
 
-const lettersList = document.getElementById("letters-list");
-const letterForm = document.getElementById("letter-form");
-const loginForm = document.getElementById("login-form");
+const lettersSection = document.getElementById("letters-section");
+const writeSection = document.getElementById("write-section");
+const albumSection = document.getElementById("album-section");
 
 const loginArea = document.getElementById("login-area");
-const letterEditor = document.getElementById("letter-editor");
-
+const loginForm = document.getElementById("login-form");
 const loginStatus = document.getElementById("login-status");
-const messageStatus = document.getElementById("message-status");
 
+const letterEditor = document.getElementById("letter-editor");
+const letterForm = document.getElementById("letter-form");
+const messageStatus = document.getElementById("message-status");
+const logoutButton = document.getElementById("logout-button");
+
+const lettersList = document.getElementById("letters-list");
+
+const singleLetter = document.getElementById("single-letter");
+const backToLettersButton = document.getElementById("back-to-letters");
 const displayTitle = document.getElementById("display-title");
 const displayContent = document.getElementById("display-content");
 const displayDate = document.getElementById("display-date");
 
+const addPhotoButton = document.getElementById("add-photo-button");
 const photoForm = document.getElementById("photo-form");
-const photoInput = document.getElementById("album-photos");
-const albumGrid = document.getElementById("album-grid");
+const albumPhotosInput = document.getElementById("album-photos");
 const albumPreview = document.getElementById("album-preview");
+const albumGrid = document.getElementById("album-grid");
 const albumStatus = document.getElementById("album-status");
 
-const addPhotoButton = document.getElementById("add-photo-button");
+const singlePhoto = document.getElementById("single-photo");
+const backToAlbumButton = document.getElementById("back-to-album");
+const largePhoto = document.getElementById("large-photo");
+const largePhotoCaption = document.getElementById("large-photo-caption");
+const largePhotoDate = document.getElementById("large-photo-date");
+
+// Password reset elements
+const resetPasswordSection = document.getElementById("reset-password-section");
+const resetPasswordForm = document.getElementById("reset-password-form");
+const newPasswordInput = document.getElementById("new-password");
+const confirmPasswordInput = document.getElementById("confirm-password");
+const resetStatus = document.getElementById("reset-status");
+
+// ===============================
+// STATE
+// ===============================
 
 let currentSession = null;
 let selectedPhotos = [];
 
-// OPTIONAL PHOTO DETAILS
-// Create caption and date fields automatically.
-
+// Add caption and date fields to the photo form
 const captionLabel = document.createElement("label");
-captionLabel.textContent = "A little caption (optional)";
+captionLabel.htmlFor = "photo-caption";
+captionLabel.textContent = "Caption (optional)";
 
 const captionInput = document.createElement("input");
 captionInput.type = "text";
 captionInput.id = "photo-caption";
-captionInput.placeholder = "Write something...";
+captionInput.placeholder = "A little memory...";
 
 const dateLabel = document.createElement("label");
+dateLabel.htmlFor = "photo-date";
 dateLabel.textContent = "Date (optional)";
 
 const dateInput = document.createElement("input");
@@ -71,52 +91,86 @@ photoForm.insertBefore(captionInput, albumPreview);
 photoForm.insertBefore(dateLabel, albumPreview);
 photoForm.insertBefore(dateInput, albumPreview);
 
+// ===============================
 // NAVIGATION
+// ===============================
 
 function hideAllSections() {
-    sections.forEach(id => {
-        document.getElementById(id).classList.add("hidden");
-    });
+    lettersSection.classList.add("hidden");
+    writeSection.classList.add("hidden");
+    albumSection.classList.add("hidden");
+    singleLetter.classList.add("hidden");
+    singlePhoto.classList.add("hidden");
 }
 
-function showSection(id) {
+openLettersButton.addEventListener("click", async () => {
     hideAllSections();
-    document.getElementById(id).classList.remove("hidden");
-}
+    lettersSection.classList.remove("hidden");
+    await loadLetters();
+});
 
+openAlbumButton.addEventListener("click", async () => {
+    hideAllSections();
+    albumSection.classList.remove("hidden");
+    await loadPhotos();
+});
+
+writeLetterButton.addEventListener("click", async () => {
+    hideAllSections();
+    writeSection.classList.remove("hidden");
+    await checkLogin();
+});
+
+backToLettersButton.addEventListener("click", () => {
+    singleLetter.classList.add("hidden");
+    lettersSection.classList.remove("hidden");
+});
+
+backToAlbumButton.addEventListener("click", () => {
+    singlePhoto.classList.add("hidden");
+    albumSection.classList.remove("hidden");
+});
+
+// ===============================
 // LOGIN
+// ===============================
 
 async function checkLogin() {
-    const { data } = await supabase.auth.getSession();
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+        loginStatus.textContent = error.message;
+        return;
+    }
 
     currentSession = data.session;
 
-    if (currentSession) {
-        loginArea.classList.add("hidden");
+    if (!currentSession) {
+        loginArea.classList.remove("hidden");
+        letterEditor.classList.add("hidden");
+        loginStatus.textContent = "";
+        return;
+    }
 
-        if (currentSession.user.id === OWNER_ID) {
-            letterEditor.classList.remove("hidden");
-        } else {
-            letterEditor.classList.add("hidden");
-            loginArea.classList.remove("hidden");
-            loginStatus.textContent =
-                "This account cannot publish letters.";
-        }
+    if (currentSession.user.id === OWNER_ID) {
+        loginArea.classList.add("hidden");
+        letterEditor.classList.remove("hidden");
     } else {
         loginArea.classList.remove("hidden");
         letterEditor.classList.add("hidden");
+        loginStatus.textContent = "You're signed in. You can add photos to our album ♡";
     }
 }
 
 loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    loginStatus.textContent = "Signing in... ♡";
+    loginStatus.textContent = "Signing in...";
 
-    const email = document.getElementById("login-email").value;
+    const email = document.getElementById("login-email").value.trim();
     const password = document.getElementById("login-password").value;
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await supabaseClient.auth.signInWithPassword({
         email,
         password
     });
@@ -126,39 +180,45 @@ loginForm.addEventListener("submit", async (event) => {
         return;
     }
 
-    loginForm.reset();
     await checkLogin();
 });
 
-document.getElementById("logout-button").addEventListener("click", async () => {
-    await supabase.auth.signOut();
+logoutButton.addEventListener("click", async () => {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        messageStatus.textContent = error.message;
+        return;
+    }
+
     await checkLogin();
 });
 
+// ===============================
 // LETTERS
+// ===============================
 
 async function loadLetters() {
-    lettersList.textContent = "Loading letters... ♡";
+    lettersList.textContent = "Loading letters...";
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseClient
         .from("letters")
         .select("*")
         .order("created_at", { ascending: false });
 
     if (error) {
-        lettersList.textContent = "Couldn't load letters.";
-        console.error(error.message);
+        lettersList.textContent = "Could not load letters: " + error.message;
         return;
     }
 
-    lettersList.innerHTML = "";
+    lettersList.replaceChildren();
 
-    if (data.length === 0) {
+    if (!data || data.length === 0) {
         lettersList.textContent = "No letters yet. ♡";
         return;
     }
 
-    data.forEach(letter => {
+    data.forEach((letter) => {
         const card = document.createElement("div");
         card.className = "letter-card";
 
@@ -166,60 +226,42 @@ async function loadLetters() {
         title.textContent = letter.title;
 
         const date = document.createElement("p");
-        date.textContent = new Date(letter.created_at)
-            .toLocaleDateString();
+        date.textContent = new Date(letter.created_at).toLocaleDateString();
 
         card.append(title, date);
 
         card.addEventListener("click", () => {
-            showSection("single-letter");
-
             displayTitle.textContent = letter.title;
             displayContent.textContent = letter.content;
-            displayDate.textContent = date.textContent;
+            displayDate.textContent = new Date(letter.created_at).toLocaleDateString();
+
+            lettersSection.classList.add("hidden");
+            singleLetter.classList.remove("hidden");
         });
 
         lettersList.appendChild(card);
     });
 }
 
-openLettersBtn.addEventListener("click", async () => {
-    showSection("letters-section");
-    await loadLetters();
-});
-
-document.getElementById("back-to-letters")
-    .addEventListener("click", () => {
-        showSection("letters-section");
-    });
-
-// OPEN WRITING AREA
-
-writeLetterBtn.addEventListener("click", async () => {
-    showSection("write-section");
-    await checkLogin();
-});
-
-// PUBLISH LETTER
-
 letterForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!currentSession || currentSession.user.id !== OWNER_ID) {
-        messageStatus.textContent = "You cannot publish letters.";
+        messageStatus.textContent = "Only the owner can publish letters.";
         return;
     }
 
-    messageStatus.textContent = "Publishing... ♡";
+    messageStatus.textContent = "Publishing...";
 
     const title = document.getElementById("letter-title").value.trim();
     const content = document.getElementById("letter-content").value.trim();
 
-    const { error } = await supabase
+    const { error } = await supabaseClient
         .from("letters")
         .insert({
             title,
-            content
+            content,
+            author_id: currentSession.user.id
         });
 
     if (error) {
@@ -227,53 +269,37 @@ letterForm.addEventListener("submit", async (event) => {
         return;
     }
 
-    messageStatus.textContent = "Your letter has been published! ♡";
+    messageStatus.textContent = "Your letter has been published ♡";
     letterForm.reset();
 });
 
+// ===============================
 // ALBUM
-
-openAlbumBtn.addEventListener("click", async () => {
-    showSection("album-section");
-    await loadPhotos();
-});
-
-document.getElementById("back-to-album")
-    .addEventListener("click", () => {
-        showSection("album-section");
-    });
-
-// ADD PHOTOS BUTTON
+// ===============================
 
 addPhotoButton.addEventListener("click", async () => {
     await checkLogin();
 
     if (!currentSession) {
-        albumStatus.textContent =
-            "Please sign in first from Write a letter.";
+        albumStatus.textContent = "Please sign in first using Write a letter.";
         return;
     }
 
     photoForm.classList.toggle("hidden");
 });
 
-// PHOTO PREVIEW
+albumPhotosInput.addEventListener("change", () => {
+    selectedPhotos = Array.from(albumPhotosInput.files);
 
-photoInput.addEventListener("change", () => {
-    selectedPhotos = Array.from(photoInput.files);
+    albumPreview.replaceChildren();
 
-    albumPreview.innerHTML = "";
-
-    selectedPhotos.forEach(file => {
+    selectedPhotos.forEach((file) => {
         const image = document.createElement("img");
         image.src = URL.createObjectURL(file);
         image.alt = "Photo preview";
-
         albumPreview.appendChild(image);
     });
 });
-
-// UPLOAD PHOTOS
 
 photoForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -286,108 +312,157 @@ photoForm.addEventListener("submit", async (event) => {
     }
 
     if (selectedPhotos.length === 0) {
-        albumStatus.textContent = "Choose at least one photo.";
+        albumStatus.textContent = "Please choose at least one photo.";
         return;
     }
 
-    albumStatus.textContent = "Uploading photos... ♡";
+    albumStatus.textContent = "Uploading photos...";
 
     const caption = captionInput.value.trim();
     const photoDate = dateInput.value || null;
 
     for (const file of selectedPhotos) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${crypto.randomUUID()}-${safeName}`;
+        const filePath = `${crypto.randomUUID()}-${safeName}`;
 
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError } = await supabaseClient.storage
             .from("album")
-            .upload(path, file);
+            .upload(filePath, file);
 
         if (uploadError) {
-            albumStatus.textContent = uploadError.message;
+            albumStatus.textContent = "Upload error: " + uploadError.message;
             return;
         }
 
-        const { error: databaseError } = await supabase
+        const { error: insertError } = await supabaseClient
             .from("album_photos")
             .insert({
-                storage_path: path,
-                caption: caption || null,
-                photo_date: photoDate
+                storage_path: filePath,
+                caption,
+                photo_date: photoDate,
+                uploaded_by: currentSession.user.id
             });
 
-        if (databaseError) {
-            albumStatus.textContent = databaseError.message;
+        if (insertError) {
+            albumStatus.textContent = "Photo details error: " + insertError.message;
             return;
         }
     }
 
-    albumStatus.textContent = "Photos added to our album! ♡";
+    albumStatus.textContent = "Photos added to our album ♡";
 
     photoForm.reset();
-    albumPreview.innerHTML = "";
+    albumPreview.replaceChildren();
     selectedPhotos = [];
 
     await loadPhotos();
 });
 
-// LOAD PHOTOS
-
 async function loadPhotos() {
-    albumGrid.textContent = "Loading photos... ♡";
+    albumGrid.textContent = "Loading photos...";
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseClient
         .from("album_photos")
         .select("*")
         .order("created_at", { ascending: false });
 
     if (error) {
-        albumGrid.textContent = "Couldn't load photos.";
-        console.error(error.message);
+        albumGrid.textContent = "Could not load photos: " + error.message;
         return;
     }
 
-    albumGrid.innerHTML = "";
+    albumGrid.replaceChildren();
 
-    if (data.length === 0) {
-        albumGrid.textContent = "Our album is waiting for memories. ♡";
+    if (!data || data.length === 0) {
+        albumGrid.textContent = "Our album is waiting for its first memories ♡";
         return;
     }
 
-    data.forEach(photo => {
-        const { data: imageData } = supabase.storage
+    data.forEach((photo) => {
+        const { data: publicData } = supabaseClient.storage
             .from("album")
             .getPublicUrl(photo.storage_path);
 
         const image = document.createElement("img");
-        image.src = imageData.publicUrl;
         image.className = "album-photo";
-        image.alt = photo.caption || "Album photo";
+        image.src = publicData.publicUrl;
+        image.alt = photo.caption || "Our album photo";
 
         image.addEventListener("click", () => {
-            showSection("single-photo");
+            largePhoto.src = publicData.publicUrl;
+            largePhotoCaption.textContent = photo.caption || "";
+            largePhotoDate.textContent = photo.photo_date || "";
 
-            document.getElementById("large-photo").src =
-                imageData.publicUrl;
-
-            document.getElementById("large-photo-caption")
-                .textContent = photo.caption || "";
-
-            document.getElementById("large-photo-date")
-                .textContent = photo.photo_date || "";
+            albumSection.classList.add("hidden");
+            singlePhoto.classList.remove("hidden");
         });
 
         albumGrid.appendChild(image);
     });
 }
 
-// AUTH STATE
+// ===============================
+// PASSWORD RECOVERY
+// ===============================
 
-supabase.auth.onAuthStateChange((_event, session) => {
+function showPasswordReset() {
+    hideAllSections();
+    resetPasswordSection.classList.remove("hidden");
+    resetStatus.textContent = "";
+}
+
+// Supabase sends this event when a recovery link is opened
+supabaseClient.auth.onAuthStateChange((event, session) => {
     currentSession = session;
+
+    if (event === "PASSWORD_RECOVERY") {
+        showPasswordReset();
+    }
 });
+
+resetPasswordForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const newPassword = newPasswordInput.value;
+    const confirmPassword = confirmPasswordInput.value;
+
+    if (newPassword.length < 6) {
+        resetStatus.textContent = "Password must be at least 6 characters.";
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        resetStatus.textContent = "The passwords do not match.";
+        return;
+    }
+
+    resetStatus.textContent = "Updating your password...";
+
+    const { error } = await supabaseClient.auth.updateUser({
+        password: newPassword
+    });
+
+    if (error) {
+        resetStatus.textContent = error.message;
+        return;
+    }
+
+    resetStatus.textContent = "Your password has been updated successfully ♡";
+
+    resetPasswordForm.reset();
+
+    setTimeout(() => {
+        resetPasswordSection.classList.add("hidden");
+        writeSection.classList.remove("hidden");
+        checkLogin();
+    }, 2000);
+});
+
+// ===============================
+// INITIALIZATION
+// ===============================
 
 checkLogin();
 
-console.log("corner804 connected ♡");
+console.log("corner804 is ready ♡");
 
