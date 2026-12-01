@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>corner804.</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <p class="date">EST. 08 APRIL 2026</p>
+        <h1>corner804.</h1>
+        <p class="subtitle">I didn't want the words to end there.</p>
+    </header>
+
+    <main>
+
+        <section class="welcome">
+            <p class="eyebrow">A LITTLE PLACE OF OUR OWN</p>
+            <h2>Welcome to corner804.</h2>
+            <p>
+                Some places become memories.
+                Some moments become stories.
+                And some stories deserve a place of their own.
+            </p>
+        </section>
+
+        <section class="actions">
+            <button type="button" id="open-letters">
+                Open a letter ♡
+            </button>
+
+            <button type="button" id="open-album">
+                Our album ♡
+            </button>
+
+            <button type="button" id="write-letter">
+                Write a letter
+            </button>
+        </section>
+
+        <!-- LETTERS -->
+
+        <section id="letters-section" class="hidden">
+            <h2>Letters for you.</h2>
+            <div id="letters-list"></div>
+        </section>
+
+        <!-- LOGIN AND WRITING -->
+
+        <section id="write-section" class="hidden">
+
+            <h2>Write a letter.</h2>
+
+            <div id="login-area">
+                <p>Sign in to write a letter ♡</p>
+
+                <form id="login-form">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" required>
+
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required>
+
+                    <button type="submit">Sign in ♡</button>
+                    <p id="login-status"></p>
+                </form>
+            </div>
+
+            <div id="letter-editor" class="hidden">
+
+                <p>You're signed in ♡</p>
+
+                <button type="button" id="logout-button">
+                    Sign out
+                </button>
+
+                <form id="letter-form">
+
+                    <label for="letter-title">Title</label>
+                    <input type="text" id="letter-title" required>
+
+                    <label for="letter-content">Your words</label>
+                    <textarea id="letter-content" required></textarea>
+
+                    <button type="submit">Publish letter ♡</button>
+
+                    <p id="message-status"></p>
+
+                </form>
+            </div>
+
+        </section>
+
+        <!-- SINGLE LETTER -->
+
+        <section id="single-letter" class="hidden">
+
+            <button type="button" id="back-to-letters">
+                ← Back to letters
+            </button>
+
+            <article class="letter-paper">
+                <h2 id="display-title"></h2>
+                <div id="display-content"></div>
+                <p id="display-date"></p>
+            </article>
+
+        </section>
+
+        <!-- OUR ALBUM -->
+
+        <section id="album-section" class="hidden">
+
+            <h2>Our little album.</h2>
+
+            <p class="album-subtitle">
+                A collection of little moments ♡
+            </p>
+
+            <button type="button" id="add-photo-button">
+                Add photos +
+            </button>
+
+            <form id="photo-form" class="hidden">
+
+                <label for="album-photos">Choose photos</label>
+
+                <input
+                    type="file"
+                    id="album-photos"
+                    accept="image/*"
+                    multiple
+                    required
+                >
+
+                <div id="album-preview"></div>
+
+                <button type="submit">
+                    Add to our album ♡
+                </button>
+
+                <p id="album-status"></p>
+
+            </form>
+
+            <div id="album-grid"></div>
+
+        </section>
+
+        <!-- SINGLE PHOTO -->
+
+        <section id="single-photo" class="hidden">
+
+            <button type="button" id="back-to-album">
+                ← Back to album
+            </button>
+
+            <div class="photo-view">
+
+                <img id="large-photo" src="" alt="Album photo">
+
+                <p id="large-photo-caption"></p>
+
+                <p id="large-photo-date"></p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        Made of little moments ♡
+    </footer>
+
+    <script type="module" src="script.js"></script>
+
+</body>
+</html>
+
