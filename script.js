@@ -358,6 +358,7 @@ photoForm.addEventListener("submit", async (event) => {
     await loadPhotos();
 });
 
+
 async function loadPhotos() {
     albumGrid.textContent = "Loading photos...";
 
@@ -383,6 +384,9 @@ async function loadPhotos() {
             .from("album")
             .getPublicUrl(photo.storage_path);
 
+        const photoCard = document.createElement("div");
+        photoCard.className = "photo-card";
+
         const image = document.createElement("img");
         image.className = "album-photo";
         image.src = publicData.publicUrl;
@@ -397,9 +401,60 @@ async function loadPhotos() {
             singlePhoto.classList.remove("hidden");
         });
 
-        albumGrid.appendChild(image);
+        photoCard.appendChild(image);
+
+        if (currentSession?.user?.id === OWNER_ID) {
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.textContent = "Delete photo";
+
+            deleteButton.addEventListener("click", async () => {
+                await deletePhoto(photo);
+            });
+
+            photoCard.appendChild(deleteButton);
+        }
+
+        albumGrid.appendChild(photoCard);
     });
 }
+
+async function deletePhoto(photo) {
+    if (!currentSession || currentSession.user.id !== OWNER_ID) {
+        albumStatus.textContent = "Only the owner can delete photos.";
+        return;
+    }
+
+    const confirmed = confirm("Are you sure you want to delete this photo?");
+
+    if (!confirmed) return;
+
+    albumStatus.textContent = "Deleting photo...";
+
+    const { error: storageError } = await supabaseClient.storage
+        .from("album")
+        .remove([photo.storage_path]);
+
+    if (storageError) {
+        albumStatus.textContent = "Could not delete photo: " + storageError.message;
+        return;
+    }
+
+    const { error: rowError } = await supabaseClient
+        .from("album_photos")
+        .delete()
+        .eq("id", photo.id);
+
+    if (rowError) {
+        albumStatus.textContent = "File deleted, but photo record could not be removed: " + rowError.message;
+        await loadPhotos();
+        return;
+    }
+
+    albumStatus.textContent = "Photo deleted ♡";
+    await loadPhotos();
+}
+
 
 // ===============================
 // PASSWORD RECOVERY
